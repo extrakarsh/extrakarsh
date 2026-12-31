@@ -215,7 +215,7 @@ class TestContributionsPipeline(unittest.TestCase):
             self.assertIn("More", svg)
             self.assertIn("9 contributions", svg)
             self.assertIn("@keyframes", svg)
-            for color in ["#172019", "#194D2B", "#1F7A3E", "#32CD65", "#A2F5B4"]:
+            for color in ["#181212", "#4A0E0E", "#8B0000", "#D62828", "#FF3B3B"]:
                 self.assertIn(color, svg)
             self.assertNotIn("<script", svg.lower())
 
@@ -247,6 +247,23 @@ class TestRepoArtifacts(unittest.TestCase):
         self.assertIn("akarsh@github ~ $ whoami", readme)
         self.assertNotIn("<script", readme.lower())
 
+        # Verify required section order with contribution heatmap at the bottom
+        order_markers = [
+            "akarsh@github ~ $ whoami",
+            "./avi-ascii.svg",
+            "./info-card.svg",
+            "akarsh@github ~ $ ls ./projects",
+            "akarsh@github ~ $ ./contributions.sh",
+            "./contrib-heatmap.svg",
+        ]
+        positions = [readme.index(marker) for marker in order_markers]
+        self.assertEqual(positions, sorted(positions), "README sections are out of order")
+
+        # WHOAMI images must not be locked inside a table so mobile can stack them
+        whoami_section = readme.split("SECTION 3: PROJECTS")[0]
+        self.assertNotIn("<table", whoami_section.lower())
+        self.assertNotIn("style=", readme.lower())
+
         imgs = re.findall(r"<img\s+[^>]*>", readme)
         self.assertEqual(len(imgs), 3)
         for tag in imgs:
@@ -255,10 +272,37 @@ class TestRepoArtifacts(unittest.TestCase):
             self.assertIsNotNone(m_src, f"Missing src in {tag}")
             self.assertIsNotNone(m_alt, f"Missing alt in {tag}")
             self.assertTrue(m_alt.group(1).strip())
+            self.assertIsNone(re.search(r'\sheight="', tag), f"Avoid hardcoded height in {tag}")
             rel = m_src.group(1).lstrip("./")
             target = ROOT / rel
             self.assertTrue(target.exists(), f"Referenced image missing: {target}")
             ET.fromstring(target.read_text(encoding="utf-8"))
+
+    def test_crimson_palette_and_no_legacy_green_hex(self):
+        old_greens = [
+            "#101410", "#172019", "#32CD65", "#A2F5B4",
+            "#E8F2E9", "#8B998D", "#344638", "#1E4B2D",
+            "#28914B", "#194D2B", "#1F7A3E", "#243026",
+        ]
+        files_to_check = [
+            ROOT / "profile-config.json",
+            ROOT / "scripts" / "make_ascii_svg.py",
+            ROOT / "scripts" / "make_info_card.py",
+            ROOT / "scripts" / "render_heatmap_svg.py",
+            ROOT / "avi-ascii.svg",
+            ROOT / "info-card.svg",
+            ROOT / "contrib-heatmap.svg",
+        ]
+        for path in files_to_check:
+            content = path.read_text(encoding="utf-8").upper()
+            self.assertIn("#FF3B3B", content, f"Missing primary red in {path.name}")
+            self.assertIn("#D62828", content, f"Missing secondary red in {path.name}")
+            self.assertIn("#8B0000", content, f"Missing deep crimson in {path.name}")
+            for old_hex in old_greens:
+                self.assertNotIn(
+                    old_hex.upper(), content,
+                    f"Legacy green {old_hex} still found in {path.name}",
+                )
 
 
 if __name__ == "__main__":

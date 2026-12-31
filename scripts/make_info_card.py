@@ -21,14 +21,18 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = ROOT / "profile-config.json"
 DEFAULT_OUTPUT = ROOT / "info-card.svg"
 
-# Design system palette
-BG = "#101410"
-BG_PANEL = "#172019"
-ACCENT = "#32CD65"
-ACCENT_SOFT = "#A2F5B4"
-TEXT_MAIN = "#E8F2E9"
-TEXT_MUTED = "#8B998D"
-BORDER = "#344638"
+# Default crimson-red dark terminal palette (overridden by profile-config.json "theme")
+DEFAULT_THEME = {
+    "bg": "#101010",
+    "bg_panel": "#181212",
+    "border": "#3D2424",
+    "text_main": "#F2ECEC",
+    "text_muted": "#998D8D",
+    "accent_primary": "#FF3B3B",
+    "accent_secondary": "#D62828",
+    "accent_deep": "#8B0000",
+    "accent_subtle": "#4A0E0E",
+}
 
 SVG_WIDTH = 490
 SVG_HEIGHT = 420
@@ -55,6 +59,19 @@ def render_info_card(
     config_path = Path(config_path)
     output_path = Path(output_path)
     cfg = json.loads(config_path.read_text(encoding="utf-8"))
+
+    theme = dict(DEFAULT_THEME)
+    if isinstance(cfg.get("theme"), dict):
+        theme.update({k: str(v) for k, v in cfg["theme"].items()})
+    bg = theme["bg"]
+    bg_panel = theme["bg_panel"]
+    accent = theme["accent_primary"]
+    accent_secondary = theme["accent_secondary"]
+    accent_deep = theme["accent_deep"]
+    accent_subtle = theme["accent_subtle"]
+    text_main = theme["text_main"]
+    text_muted = theme["text_muted"]
+    border = theme["border"]
 
     username = str(cfg.get("username", "user"))
     window_title = str(cfg.get("window_title", f"{username}@github: ~/profile"))
@@ -124,32 +141,32 @@ def render_info_card(
             "  </style>",
             # Card frame
             f'  <rect x="0.5" y="0.5" width="{SVG_WIDTH - 1}" height="{SVG_HEIGHT - 1}" rx="10" '
-            f'fill="{BG}" stroke="{BORDER}" stroke-width="1"/>',
+            f'fill="{bg}" stroke="{border}" stroke-width="1"/>',
             # Header bar
-            f'  <rect x="0.5" y="0.5" width="{SVG_WIDTH - 1}" height="{HEADER_H}" rx="10" fill="{BG_PANEL}"/>',
-            f'  <rect x="0.5" y="{HEADER_H - 10}" width="{SVG_WIDTH - 1}" height="10" fill="{BG_PANEL}"/>',
-            f'  <line x1="0.5" y1="{HEADER_H}" x2="{SVG_WIDTH - 0.5}" y2="{HEADER_H}" stroke="{BORDER}" stroke-width="1"/>',
+            f'  <rect x="0.5" y="0.5" width="{SVG_WIDTH - 1}" height="{HEADER_H}" rx="10" fill="{bg_panel}"/>',
+            f'  <rect x="0.5" y="{HEADER_H - 10}" width="{SVG_WIDTH - 1}" height="10" fill="{bg_panel}"/>',
+            f'  <line x1="0.5" y1="{HEADER_H}" x2="{SVG_WIDTH - 0.5}" y2="{HEADER_H}" stroke="{border}" stroke-width="1"/>',
             # Window controls
-            f'  <circle cx="16" cy="15" r="4" fill="#344638"/>',
-            f'  <circle cx="30" cy="15" r="4" fill="#344638"/>',
-            f'  <circle cx="44" cy="15" r="4" fill="{ACCENT}"/>',
+            f'  <circle cx="16" cy="15" r="4" fill="{border}"/>',
+            f'  <circle cx="30" cy="15" r="4" fill="{accent_deep}"/>',
+            f'  <circle cx="44" cy="15" r="4" fill="{accent}"/>',
             f'  <text x="{SVG_WIDTH / 2:.1f}" y="19" text-anchor="middle" '
-            f'class="mono" font-size="11" fill="{TEXT_MUTED}">{escape(window_title)}</text>',
+            f'class="mono" font-size="11" fill="{text_muted}">{escape(window_title)}</text>',
             # Animated command prompt line
             f'  <g{"" if static else " clip-path=\"url(#cmd-clip)\""}>',
             f'    <text x="{cmd_x}" y="{prompt_y}" class="mono" font-size="12.5" font-weight="600">'
-            f'<tspan fill="{ACCENT}">$</tspan>'
-            f'<tspan fill="{TEXT_MAIN}"> {escape(command)}</tspan>'
+            f'<tspan fill="{accent}">$</tspan>'
+            f'<tspan fill="{text_main}"> {escape(command)}</tspan>'
             f"</text>",
             "  </g>",
             f'  <line x1="{PAD_X}" y1="{divider_y}" x2="{SVG_WIDTH - PAD_X}" y2="{divider_y}" '
-            f'stroke="{BORDER}" stroke-width="1"/>',
+            f'stroke="{border}" stroke-width="1"/>',
         ]
     )
 
     if not static:
         lines.append(
-            f'  <rect x="{cmd_x}" y="{prompt_y - 12}" width="7" height="14" fill="{ACCENT}">'
+            f'  <rect x="{cmd_x}" y="{prompt_y - 12}" width="7" height="14" fill="{accent}">'
             f'<animate attributeName="x" from="{cmd_x}" to="{cmd_x + cmd_total_w - 14}" '
             f'begin="0.15s" dur="{typing_dur}s" fill="freeze"/>'
             f'<set attributeName="opacity" to="0" begin="{0.15 + typing_dur + 0.15:.2f}s"/>'
@@ -169,14 +186,14 @@ def render_info_card(
     lines.append(_line_tag(delay))
     lines.append(
         f'    <text x="{PAD_X}" y="{header_y}" class="mono" font-size="13.5" font-weight="700">'
-        f'<tspan fill="{ACCENT}">{escape(username)}</tspan>'
-        f'<tspan fill="{TEXT_MUTED}">@</tspan>'
-        f'<tspan fill="{ACCENT_SOFT}">github</tspan>'
+        f'<tspan fill="{accent}">{escape(username)}</tspan>'
+        f'<tspan fill="{text_muted}">@</tspan>'
+        f'<tspan fill="{accent_secondary}">github</tspan>'
         f"</text>"
     )
     lines.append(
         f'    <line x1="{PAD_X}" y1="{header_y + 10}" x2="{PAD_X + len(handle_line) * 8 + 14}" '
-        f'y2="{header_y + 10}" stroke="{BORDER}" stroke-width="1"/>'
+        f'y2="{header_y + 10}" stroke="{border}" stroke-width="1"/>'
     )
     lines.append("  </g>")
     delay += step
@@ -190,12 +207,12 @@ def render_info_card(
         lines.append(_line_tag(delay))
         lines.append(
             f'    <text x="{PAD_X}" y="{y}" class="mono" font-size="12" '
-            f'font-weight="600" fill="{ACCENT}">{escape(label)}</text>'
+            f'font-weight="600" fill="{accent}">{escape(label)}</text>'
         )
         for i, chunk in enumerate(wrapped):
             lines.append(
                 f'    <text x="{VALUE_X}" y="{y + i * 19}" class="mono" '
-                f'font-size="12" fill="{TEXT_MAIN}">{escape(chunk)}</text>'
+                f'font-size="12" fill="{text_main}">{escape(chunk)}</text>'
             )
         lines.append("  </g>")
         y += row_height + max(0, len(wrapped) - 1) * 19
@@ -206,11 +223,11 @@ def render_info_card(
     lines.append(_line_tag(delay))
     lines.append(
         f'    <line x1="{PAD_X}" y1="{y - 12}" x2="{SVG_WIDTH - PAD_X}" y2="{y - 12}" '
-        f'stroke="{BORDER}" stroke-width="1"/>'
+        f'stroke="{border}" stroke-width="1"/>'
     )
     lines.append(
         f'    <text x="{PAD_X}" y="{y + 8}" class="mono" font-size="12" '
-        f'font-weight="600" fill="{ACCENT}">PROJECTS</text>'
+        f'font-weight="600" fill="{accent}">PROJECTS</text>'
     )
     lines.append("  </g>")
     y += 30
@@ -221,8 +238,8 @@ def render_info_card(
         lines.append(_line_tag(delay))
         lines.append(
             f'    <text x="{PAD_X + 6}" y="{y}" class="mono" font-size="12">'
-            f'<tspan fill="{ACCENT_SOFT}">&#9656;</tspan>'
-            f'<tspan fill="{TEXT_MAIN}">  {escape(name)}</tspan>'
+            f'<tspan fill="{accent_secondary}">&#9656;</tspan>'
+            f'<tspan fill="{text_main}">  {escape(name)}</tspan>'
             f"</text>"
         )
         lines.append("  </g>")
@@ -231,15 +248,15 @@ def render_info_card(
 
     # Subtle bottom palette strip & idle prompt
     footer_y = SVG_HEIGHT - 24
-    swatch_colors = [BG_PANEL, "#194D2B", "#1F7A3E", ACCENT, ACCENT_SOFT, TEXT_MAIN]
+    swatch_colors = [bg_panel, accent_subtle, accent_deep, accent_secondary, accent, text_main]
     lines.append(_line_tag(delay))
     lines.append(
         f'    <text x="{PAD_X}" y="{footer_y}" class="mono" font-size="12" '
-        f'fill="{ACCENT}">&#10095;</text>'
+        f'fill="{accent}">&#10095;</text>'
     )
     lines.append(
         f'    <rect x="{PAD_X + 14}" y="{footer_y - 10}" width="7" height="12" '
-        f'fill="{ACCENT}" class="cursor-idle"/>'
+        f'fill="{accent}" class="cursor-idle"/>'
     )
     swatch_w = 18
     swatch_gap = 6
@@ -248,7 +265,7 @@ def render_info_card(
         sx = swatch_start_x + i * (swatch_w + swatch_gap)
         lines.append(
             f'    <rect x="{sx}" y="{footer_y - 10}" width="{swatch_w}" height="10" rx="2" '
-            f'fill="{color}" stroke="{BORDER}" stroke-width="0.6"/>'
+            f'fill="{color}" stroke="{border}" stroke-width="0.6"/>'
         )
     lines.append("  </g>")
     lines.append("</svg>")

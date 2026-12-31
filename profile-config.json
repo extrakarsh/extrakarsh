@@ -3,6 +3,19 @@
   "prompt": "akarsh@github ~ $ whoami",
   "window_title": "akarsh@github: ~/profile",
   "command": "neofetch --profile akarsh",
+  "theme": {
+    "bg": "#101010",
+    "bg_panel": "#181212",
+    "border": "#3D2424",
+    "cell_stroke": "#2B1A1A",
+    "text_main": "#F2ECEC",
+    "text_muted": "#998D8D",
+    "accent_primary": "#FF3B3B",
+    "accent_secondary": "#D62828",
+    "accent_deep": "#8B0000",
+    "accent_subtle": "#4A0E0E",
+    "ascii_dark": "#521212"
+  },
   "fields": [
     { "label": "USER", "value": "Akarsh Rai B" },
     { "label": "ROLE", "value": "AI Engineer @ Veynox" },

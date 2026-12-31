@@ -10,6 +10,7 @@ Usage:
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -19,17 +20,43 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CONFIG = ROOT / "profile-config.json"
 DEFAULT_INPUT = ROOT / "assets" / "source-prepped.png"
 DEFAULT_OUTPUT = ROOT / "avi-ascii.svg"
 
-# Design system palette
-BG = "#101410"
-BG_PANEL = "#172019"
-ACCENT = "#32CD65"
-ACCENT_SOFT = "#A2F5B4"
-TEXT_MAIN = "#E8F2E9"
-TEXT_MUTED = "#8B998D"
-BORDER = "#344638"
+# Default crimson-red dark terminal palette (overridden by profile-config.json "theme")
+DEFAULT_THEME = {
+    "bg": "#101010",
+    "bg_panel": "#181212",
+    "border": "#3D2424",
+    "text_main": "#F2ECEC",
+    "text_muted": "#998D8D",
+    "accent_primary": "#FF3B3B",
+    "accent_secondary": "#D62828",
+    "accent_deep": "#8B0000",
+    "ascii_dark": "#521212",
+}
+
+
+def _load_theme(config_path: Path = DEFAULT_CONFIG) -> dict[str, str]:
+    theme = dict(DEFAULT_THEME)
+    if config_path.exists():
+        cfg = json.loads(config_path.read_text(encoding="utf-8"))
+        if isinstance(cfg.get("theme"), dict):
+            theme.update({k: str(v) for k, v in cfg["theme"].items()})
+    return theme
+
+
+THEME = _load_theme()
+BG = THEME["bg"]
+BG_PANEL = THEME["bg_panel"]
+ACCENT = THEME["accent_primary"]
+ACCENT_SECONDARY = THEME["accent_secondary"]
+ACCENT_DEEP = THEME["accent_deep"]
+ASCII_DARK = THEME["ascii_dark"]
+TEXT_MAIN = THEME["text_main"]
+TEXT_MUTED = THEME["text_muted"]
+BORDER = THEME["border"]
 
 # True monotonic dark-to-bright density ramp (no awkward lowercase letters).
 RAMP = " .:-=+*#%@"
@@ -51,15 +78,16 @@ def _luminance_to_char(val: float, is_subject: bool = True) -> str:
     return RAMP[idx]
 
 
-def _luminance_to_color(val: float) -> str:
-    """Map brightness to cohesive monochrome/terminal-green tiers."""
+def _luminance_to_color(val: float, theme: dict[str, str] | None = None) -> str:
+    """Map brightness to cohesive crimson-red terminal tiers."""
+    t = THEME if theme is None else theme
     if val < 42:
-        return "#1E4B2D"  # deep forest green for curly hair & shadows
+        return t["ascii_dark"]  # subtle dark crimson for curly hair & shadows
     if val < 105:
-        return "#28914B"
+        return t["accent_deep"]
     if val < 175:
-        return ACCENT
-    return ACCENT_SOFT
+        return t["accent_secondary"]
+    return t["accent_primary"]
 
 
 def frame_portrait_head_shoulders(
@@ -228,8 +256,8 @@ def render_ascii_svg(
             f'  <rect x="0.5" y="{HEADER_H - 10}" width="{SVG_WIDTH - 1}" height="10" fill="{BG_PANEL}"/>',
             f'  <line x1="0.5" y1="{HEADER_H}" x2="{SVG_WIDTH - 0.5}" y2="{HEADER_H}" stroke="{BORDER}" stroke-width="1"/>',
             # Minimal terminal dots
-            f'  <circle cx="16" cy="15" r="4" fill="#344638"/>',
-            f'  <circle cx="30" cy="15" r="4" fill="#344638"/>',
+            f'  <circle cx="16" cy="15" r="4" fill="{BORDER}"/>',
+            f'  <circle cx="30" cy="15" r="4" fill="{ACCENT_DEEP}"/>',
             f'  <circle cx="44" cy="15" r="4" fill="{ACCENT}"/>',
             f'  <text x="{SVG_WIDTH / 2:.1f}" y="19" text-anchor="middle" '
             f'class="mono" font-size="11" fill="{TEXT_MUTED}">portrait.ascii</text>',

@@ -19,25 +19,53 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CONFIG = ROOT / "profile-config.json"
 DEFAULT_INPUT = ROOT / "data" / "contributions.json"
 DEFAULT_OUTPUT = ROOT / "contrib-heatmap.svg"
 
-# Design system palette
-BG = "#101410"
-BG_PANEL = "#172019"
-ACCENT = "#32CD65"
-ACCENT_SOFT = "#A2F5B4"
-TEXT_MAIN = "#E8F2E9"
-TEXT_MUTED = "#8B998D"
-BORDER = "#344638"
+# Default crimson-red dark terminal palette (overridden by profile-config.json "theme")
+DEFAULT_THEME = {
+    "bg": "#101010",
+    "bg_panel": "#181212",
+    "border": "#3D2424",
+    "cell_stroke": "#2B1A1A",
+    "text_main": "#F2ECEC",
+    "text_muted": "#998D8D",
+    "accent_primary": "#FF3B3B",
+    "accent_secondary": "#D62828",
+    "accent_deep": "#8B0000",
+    "accent_subtle": "#4A0E0E",
+}
 
-# 5-level green intensity scale (levels 0..4)
+
+def _load_theme(config_path: Path = DEFAULT_CONFIG) -> dict[str, str]:
+    theme = dict(DEFAULT_THEME)
+    if config_path.exists():
+        cfg = json.loads(config_path.read_text(encoding="utf-8"))
+        if isinstance(cfg.get("theme"), dict):
+            theme.update({k: str(v) for k, v in cfg["theme"].items()})
+    return theme
+
+
+THEME = _load_theme()
+BG = THEME["bg"]
+BG_PANEL = THEME["bg_panel"]
+ACCENT = THEME["accent_primary"]
+ACCENT_SECONDARY = THEME["accent_secondary"]
+ACCENT_DEEP = THEME["accent_deep"]
+ACCENT_SUBTLE = THEME["accent_subtle"]
+TEXT_MAIN = THEME["text_main"]
+TEXT_MUTED = THEME["text_muted"]
+BORDER = THEME["border"]
+CELL_STROKE = THEME["cell_stroke"]
+
+# 5-level crimson intensity scale (levels 0..4)
 LEVEL_COLORS = [
-    "#172019",  # 0: none
-    "#194D2B",  # 1: low
-    "#1F7A3E",  # 2: medium-low
-    "#32CD65",  # 3: medium-high
-    "#A2F5B4",  # 4: high
+    BG_PANEL,          # 0: none
+    ACCENT_SUBTLE,     # 1: low
+    ACCENT_DEEP,       # 2: medium-low
+    ACCENT_SECONDARY,  # 3: medium-high
+    ACCENT,            # 4: high
 ]
 
 SVG_WIDTH = 860
@@ -164,8 +192,8 @@ def render_heatmap(
         f'  <rect x="0.5" y="0.5" width="{SVG_WIDTH - 1}" height="{HEADER_H}" rx="10" fill="{BG_PANEL}"/>',
         f'  <rect x="0.5" y="{HEADER_H - 10}" width="{SVG_WIDTH - 1}" height="10" fill="{BG_PANEL}"/>',
         f'  <line x1="0.5" y1="{HEADER_H}" x2="{SVG_WIDTH - 0.5}" y2="{HEADER_H}" stroke="{BORDER}" stroke-width="1"/>',
-        f'  <circle cx="16" cy="15" r="4" fill="#344638"/>',
-        f'  <circle cx="30" cy="15" r="4" fill="#344638"/>',
+        f'  <circle cx="16" cy="15" r="4" fill="{BORDER}"/>',
+        f'  <circle cx="30" cy="15" r="4" fill="{ACCENT_DEEP}"/>',
         f'  <circle cx="44" cy="15" r="4" fill="{ACCENT}"/>',
         f'  <text x="{SVG_WIDTH / 2:.1f}" y="19" text-anchor="middle" '
         f'class="mono" font-size="11" fill="{TEXT_MUTED}">contributions.sh — {escape(username)}</text>',
@@ -205,7 +233,7 @@ def render_heatmap(
             cy = GRID_Y + row * STEP
             level = max(0, min(4, int(item.get("level", 0))))
             fill = LEVEL_COLORS[level]
-            stroke = "#243026" if level == 0 else "none"
+            stroke = CELL_STROKE if level == 0 else "none"
             stroke_attr = f' stroke="{stroke}" stroke-width="0.6"' if level == 0 else ""
 
             cnt = int(item.get("count", 0))
@@ -264,7 +292,7 @@ def render_heatmap(
     )
     for i, color in enumerate(LEVEL_COLORS):
         sx = swatches_start_x + i * (swatch_size + swatch_gap)
-        stroke_attr = ' stroke="#243026" stroke-width="0.6"' if i == 0 else ""
+        stroke_attr = f' stroke="{CELL_STROKE}" stroke-width="0.6"' if i == 0 else ""
         lines.append(
             f'  <rect x="{sx:.1f}" y="{footer_y - 9.5:.1f}" width="{swatch_size}" '
             f'height="{swatch_size}" rx="2" fill="{color}"{stroke_attr}/>'
