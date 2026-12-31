@@ -1,0 +1,30 @@
+{
+  "username": "extrakarsh",
+  "prompt": "akarsh@github ~ $ whoami",
+  "window_title": "akarsh@github: ~/profile",
+  "command": "neofetch --profile akarsh",
+  "fields": [
+    { "label": "USER", "value": "Akarsh Rai B" },
+    { "label": "ROLE", "value": "AI Engineer @ Veynox" },
+    { "label": "INTERESTS", "value": "AI Engineering, Automation, Software Development" },
+    { "label": "STACK", "value": "Python, JavaScript, React, Node.js, FastAPI, Rust, Docker, Figma" }
+  ],
+  "projects": [
+    {
+      "name": "Veynox AI Voice Agent MVP",
+      "url": "https://github.com/extrakarsh/veynox_voice_agent_mvp"
+    },
+    {
+      "name": "Wastix",
+      "url": null
+    },
+    {
+      "name": "Bone Age Detection",
+      "url": null
+    }
+  ],
+  "links": {
+    "github": "https://github.com/extrakarsh",
+    "linkedin": null
+  }
+}

@@ -1,0 +1,5 @@
+# Daily GitHub Actions heatmap scripts use the Python 3.12 standard library only.
+# Local portrait-processing dependencies (run only when regenerating avi-ascii.svg):
+pillow>=10.0.0
+numpy>=1.26.0
+opencv-python>=4.9.0

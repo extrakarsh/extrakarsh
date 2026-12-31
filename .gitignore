@@ -1,0 +1,15 @@
+# Keep source portraits local — do not commit unless explicitly approved
+assets/profile-photo.*
+assets/source-prepped.png
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local preview renders / OS files
+previews/
+.DS_Store
+Thumbs.db
